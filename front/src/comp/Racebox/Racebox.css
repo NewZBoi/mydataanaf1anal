@@ -6,6 +6,12 @@
   padding-bottom: 100px;
 }
 
+.racebox-container.analysis-view {
+  padding-bottom: 0;
+  position: relative;
+  overflow: hidden;
+}
+
 .dropdowns-row {
   width: 100vw;
   display: flex;
@@ -270,4 +276,89 @@
 .next-button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Side Panel Styles */
+.side-panel {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 280px;
+  height: 100vh;
+  background-color: #1c1c1e;
+  border-right: 1px solid #38383a;
+  z-index: 300;
+  transform: translateX(-100%);
+  transition: transform 0.3s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.side-panel.open {
+  transform: translateX(0);
+}
+
+.side-panel-header {
+  padding: 24px 20px;
+  border-bottom: 1px solid #2c2c2e;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.side-panel-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #F8F8F8;
+}
+
+.side-panel-hint {
+  font-size: 13px;
+  color: #86868b;
+}
+
+.side-panel-options {
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.side-panel-btn {
+  width: 100%;
+  padding: 14px 16px;
+  font-size: 16px;
+  font-weight: 500;
+  color: #F8F8F8;
+  background-color: transparent;
+  border: 1px solid #38383a;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-align: left;
+}
+
+.side-panel-btn:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.side-panel-btn.active {
+  background-color: #0a84ff;
+  border-color: #0a84ff;
+}
+
+.side-panel-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 250;
+}
+
+/* Box Container */
+.box-container {
+  width: 100vw;
+  height: 100vh;
 }

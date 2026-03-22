@@ -1,0 +1,32 @@
+// front/src/comp/Racebox/Box1/Box1.jsx
+import { useRace } from '../../../context/RaceContext'
+import { useDriver } from '../../../context/DriverContext'
+import './Box1.css'
+
+function Box1() {
+  const { raceData } = useRace()
+  const { selectedDrivers } = useDriver()
+
+  const getTotalLaps = () => {
+    if (!raceData) return 0
+    let count = 0
+    Object.values(raceData).forEach(laps => {
+      count += laps.length
+    })
+    return count
+  }
+
+  return (
+    <div className="box1-container">
+      <h1 className="box1-title">Box 1</h1>
+      <p className="box1-text">Race Analysis View</p>
+      <div className="box1-info">
+        <p>Drivers loaded: {selectedDrivers.length}</p>
+        <p>Total laps: {getTotalLaps()}</p>
+        <p>Race data: {raceData ? 'Loaded' : 'Not loaded'}</p>
+      </div>
+    </div>
+  )
+}
+
+export default Box1

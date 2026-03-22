@@ -2,6 +2,10 @@
 import { useState, useEffect } from 'react'
 import { useSession } from '../../context/SessionContext'
 import { useDriver } from '../../context/DriverContext'
+import { useRace } from '../../context/RaceContext'
+import Box1 from './Box1/Box1'
+import Box2 from './Box2/Box2'
+import Box3 from './Box3/Box3'
 import './Racebox.css'
 
 function Racebox() {
@@ -13,6 +17,12 @@ function Racebox() {
     toggleDriver, 
     selectAllDrivers 
   } = useDriver()
+  const { updateRaceData } = useRace()
+  
+  const [view, setView] = useState('selection')
+  const [activeBox, setActiveBox] = useState(1)
+  const [sidePanelOpen, setSidePanelOpen] = useState(false)
+  const [sidePanelMounted, setSidePanelMounted] = useState(false)
   
   const [yearOpen, setYearOpen] = useState(false)
   const [eventOpen, setEventOpen] = useState(false)
@@ -25,9 +35,28 @@ function Racebox() {
   const [loadingEvents, setLoadingEvents] = useState(false)
   const [loadingSessions, setLoadingSessions] = useState(false)
   const [loadingDrivers, setLoadingDrivers] = useState(false)
-  const [loadingNext, setLoadingNext] = useState(false)
+  const [loadingRace, setLoadingRace] = useState(false)
 
   const years = [2026, 2025, 2024, 2023, 2022]
+
+  // Keyboard listener for 'B' key
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'b' || e.key === 'B') {
+        if (view === 'analysis') {
+          if (!sidePanelMounted) {
+            setSidePanelMounted(true)
+            setTimeout(() => setSidePanelOpen(true), 10)
+          } else {
+            setSidePanelOpen(prev => !prev)
+          }
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [view, sidePanelMounted])
 
   useEffect(() => {
     fetchEvents(sessionData.year)
@@ -94,11 +123,35 @@ function Racebox() {
     setLoadingDrivers(false)
   }
 
-  const handleNext = async () => {
-    setLoadingNext(true)
-    // TODO: Handle next action for Racebox
-    console.log('Selected drivers:', selectedDrivers)
-    setLoadingNext(false)
+  const fetchRaceData = async () => {
+    if (selectedDrivers.length === 0) return
+
+    setLoadingRace(true)
+    const driverNumbers = selectedDrivers.map(d => d.rawNumber)
+    
+    try {
+      const response = await fetch('/api/race', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          year: sessionData.year,
+          event: sessionData.event,
+          session: sessionData.session,
+          drivers: driverNumbers
+        })
+      })
+      const data = await response.json()
+      updateRaceData(data)
+      setView('analysis')
+      setActiveBox(1)
+      setSidePanelMounted(false)
+      setSidePanelOpen(false)
+    } catch (error) {
+      console.error('Error fetching race data:', error)
+    }
+    setLoadingRace(false)
   }
 
   const handleYearSelect = (year) => {
@@ -127,6 +180,81 @@ function Racebox() {
     return selectedDrivers.some(d => d.rawNumber === driver.rawNumber)
   }
 
+  const renderActiveBox = () => {
+    switch (activeBox) {
+      case 1:
+        return <Box1 />
+      case 2:
+        return <Box2 />
+      case 3:
+        return <Box3 />
+      default:
+        return <Box1 />
+    }
+  }
+
+  // Analysis View
+  if (view === 'analysis') {
+    return (
+      <div className="racebox-container analysis-view">
+        {/* Side Panel - only rendered after first B press */}
+        {sidePanelMounted && (
+          <>
+            <div className={`side-panel ${sidePanelOpen ? 'open' : ''}`}>
+              <div className="side-panel-header">
+                <span className="side-panel-title">Views</span>
+                <span className="side-panel-hint">Press B to toggle</span>
+              </div>
+              <div className="side-panel-options">
+                <button 
+                  className={`side-panel-btn ${activeBox === 1 ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveBox(1)
+                    setSidePanelOpen(false)
+                  }}
+                >
+                  Box 1
+                </button>
+                <button 
+                  className={`side-panel-btn ${activeBox === 2 ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveBox(2)
+                    setSidePanelOpen(false)
+                  }}
+                >
+                  Box 2
+                </button>
+                <button 
+                  className={`side-panel-btn ${activeBox === 3 ? 'active' : ''}`}
+                  onClick={() => {
+                    setActiveBox(3)
+                    setSidePanelOpen(false)
+                  }}
+                >
+                  Box 3
+                </button>
+              </div>
+            </div>
+
+            {/* Overlay */}
+            {sidePanelOpen && (
+              <div 
+                className="side-panel-overlay"
+                onClick={() => setSidePanelOpen(false)}
+              />
+            )}
+          </>
+        )}
+
+        {/* Active Box */}
+        <div className="box-container">
+          {renderActiveBox()}
+        </div>
+      </div>
+    )
+  }
+
+  // Selection View
   return (
     <div className="racebox-container" onClick={closeAllDropdowns}>
       <div className="dropdowns-row">
@@ -301,10 +429,10 @@ function Racebox() {
       {selectedDrivers.length > 0 && (
         <button 
           className="next-button"
-          onClick={handleNext}
-          disabled={loadingNext}
+          onClick={fetchRaceData}
+          disabled={loadingRace}
         >
-          {loadingNext ? 'Loading...' : 'Next'}
+          {loadingRace ? 'Loading Race Data...' : 'Next'}
         </button>
       )}
 
