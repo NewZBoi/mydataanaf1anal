@@ -1,0 +1,315 @@
+// front/src/comp/Racebox/Racebox.jsx
+import { useState, useEffect } from 'react'
+import { useSession } from '../../context/SessionContext'
+import { useDriver } from '../../context/DriverContext'
+import './Racebox.css'
+
+function Racebox() {
+  const { sessionData, updateYear, updateEvent, updateSession } = useSession()
+  const { 
+    availableDrivers, 
+    selectedDrivers, 
+    updateAvailableDrivers, 
+    toggleDriver, 
+    selectAllDrivers 
+  } = useDriver()
+  
+  const [yearOpen, setYearOpen] = useState(false)
+  const [eventOpen, setEventOpen] = useState(false)
+  const [sessionOpen, setSessionOpen] = useState(false)
+  const [driverOpen, setDriverOpen] = useState(false)
+  
+  const [events, setEvents] = useState([])
+  const [sessions, setSessions] = useState([])
+  
+  const [loadingEvents, setLoadingEvents] = useState(false)
+  const [loadingSessions, setLoadingSessions] = useState(false)
+  const [loadingDrivers, setLoadingDrivers] = useState(false)
+  const [loadingNext, setLoadingNext] = useState(false)
+
+  const years = [2026, 2025, 2024, 2023, 2022]
+
+  useEffect(() => {
+    fetchEvents(sessionData.year)
+  }, [])
+
+  useEffect(() => {
+    if (sessionData.year) {
+      fetchEvents(sessionData.year)
+    }
+  }, [sessionData.year])
+
+  useEffect(() => {
+    if (sessionData.year && sessionData.event) {
+      fetchSessions(sessionData.year, sessionData.event)
+    }
+  }, [sessionData.event])
+
+  useEffect(() => {
+    if (sessionData.year && sessionData.event && sessionData.session) {
+      fetchDrivers()
+    }
+  }, [sessionData.session])
+
+  const fetchEvents = async (year) => {
+    setLoadingEvents(true)
+    setEvents([])
+    try {
+      const response = await fetch(`/api/events?year=${year}`)
+      const data = await response.json()
+      setEvents(data)
+    } catch (error) {
+      console.error('Error fetching events:', error)
+    }
+    setLoadingEvents(false)
+  }
+
+  const fetchSessions = async (year, event) => {
+    setLoadingSessions(true)
+    setSessions([])
+    try {
+      const response = await fetch(`/api/sessions?year=${year}&event=${encodeURIComponent(event)}`)
+      const data = await response.json()
+      setSessions(data)
+    } catch (error) {
+      console.error('Error fetching sessions:', error)
+    }
+    setLoadingSessions(false)
+  }
+
+  const fetchDrivers = async () => {
+    if (!sessionData.year || !sessionData.event || !sessionData.session) return
+    
+    setLoadingDrivers(true)
+    updateAvailableDrivers([])
+    try {
+      const response = await fetch(
+        `/api/drivers?year=${sessionData.year}&event=${encodeURIComponent(sessionData.event)}&session=${encodeURIComponent(sessionData.session)}`
+      )
+      const data = await response.json()
+      updateAvailableDrivers(data)
+    } catch (error) {
+      console.error('Error fetching drivers:', error)
+    }
+    setLoadingDrivers(false)
+  }
+
+  const handleNext = async () => {
+    setLoadingNext(true)
+    // TODO: Handle next action for Racebox
+    console.log('Selected drivers:', selectedDrivers)
+    setLoadingNext(false)
+  }
+
+  const handleYearSelect = (year) => {
+    updateYear(year)
+    setYearOpen(false)
+  }
+
+  const handleEventSelect = (event) => {
+    updateEvent(event)
+    setEventOpen(false)
+  }
+
+  const handleSessionSelect = (session) => {
+    updateSession(session)
+    setSessionOpen(false)
+  }
+
+  const closeAllDropdowns = () => {
+    setYearOpen(false)
+    setEventOpen(false)
+    setSessionOpen(false)
+    setDriverOpen(false)
+  }
+
+  const isDriverSelected = (driver) => {
+    return selectedDrivers.some(d => d.rawNumber === driver.rawNumber)
+  }
+
+  return (
+    <div className="racebox-container" onClick={closeAllDropdowns}>
+      <div className="dropdowns-row">
+        
+        {/* Year Dropdown */}
+        <div className="dropdown-wrapper" onClick={(e) => e.stopPropagation()}>
+          <label className="dropdown-label">Year</label>
+          <div className="custom-dropdown">
+            <button 
+              className={`dropdown-trigger ${yearOpen ? 'open' : ''}`}
+              onClick={() => {
+                setYearOpen(!yearOpen)
+                setEventOpen(false)
+                setSessionOpen(false)
+                setDriverOpen(false)
+              }}
+            >
+              {sessionData.year}
+            </button>
+            <div className={`dropdown-menu ${yearOpen ? 'open' : ''}`}>
+              {years.map((year) => (
+                <div 
+                  key={year} 
+                  className="dropdown-option"
+                  onClick={() => handleYearSelect(year)}
+                >
+                  {year}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Event Dropdown */}
+        <div className="dropdown-wrapper" onClick={(e) => e.stopPropagation()}>
+          <label className="dropdown-label">Event</label>
+          <div className="custom-dropdown">
+            <button 
+              className={`dropdown-trigger ${eventOpen ? 'open' : ''} ${!sessionData.event ? 'placeholder' : ''}`}
+              onClick={() => {
+                setEventOpen(!eventOpen)
+                setYearOpen(false)
+                setSessionOpen(false)
+                setDriverOpen(false)
+              }}
+            >
+              {loadingEvents ? 'Loading...' : (sessionData.event || 'Select Event')}
+            </button>
+            <div className={`dropdown-menu ${eventOpen ? 'open' : ''}`}>
+              {events.map((event) => (
+                <div 
+                  key={event.round} 
+                  className="dropdown-option"
+                  onClick={() => handleEventSelect(event.name)}
+                >
+                  {event.name}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Session Dropdown */}
+        <div className="dropdown-wrapper" onClick={(e) => e.stopPropagation()}>
+          <label className="dropdown-label">Session</label>
+          <div className="custom-dropdown">
+            <button 
+              className={`dropdown-trigger ${sessionOpen ? 'open' : ''} ${!sessionData.session ? 'placeholder' : ''}`}
+              onClick={() => {
+                if (sessionData.event) {
+                  setSessionOpen(!sessionOpen)
+                  setYearOpen(false)
+                  setEventOpen(false)
+                  setDriverOpen(false)
+                }
+              }}
+              disabled={!sessionData.event}
+            >
+              {loadingSessions ? 'Loading...' : (sessionData.session || 'Select Session')}
+            </button>
+            <div className={`dropdown-menu ${sessionOpen ? 'open' : ''}`}>
+              {sessions.map((session) => (
+                <div 
+                  key={session} 
+                  className="dropdown-option"
+                  onClick={() => handleSessionSelect(session)}
+                >
+                  {session}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      {/* Driver Selection Container */}
+      <div className="driver-selection-row">
+        <div className="dropdown-wrapper" onClick={(e) => e.stopPropagation()}>
+          <label className="dropdown-label">Drivers</label>
+          <div className="custom-dropdown driver-dropdown">
+            <button 
+              className={`dropdown-trigger ${driverOpen ? 'open' : ''} ${selectedDrivers.length === 0 ? 'placeholder' : ''}`}
+              onClick={() => {
+                if (sessionData.session && availableDrivers.length > 0) {
+                  setDriverOpen(!driverOpen)
+                  setYearOpen(false)
+                  setEventOpen(false)
+                  setSessionOpen(false)
+                }
+              }}
+              disabled={!sessionData.session || loadingDrivers}
+            >
+              {loadingDrivers 
+                ? 'Loading drivers...' 
+                : !sessionData.session
+                  ? 'Select Session First'
+                  : selectedDrivers.length > 0 
+                    ? `${selectedDrivers.length} driver(s) selected`
+                    : 'Select Drivers'
+              }
+            </button>
+            <div className={`dropdown-menu driver-menu ${driverOpen ? 'open' : ''}`}>
+              <div className="driver-menu-buttons">
+                <button 
+                  className="driver-btn select-all-btn"
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    selectAllDrivers()
+                  }}
+                >
+                  Select All
+                </button>
+              </div>
+              <div className="driver-list">
+                {availableDrivers.map((driver) => (
+                  <div 
+                    key={driver.rawNumber} 
+                    className={`driver-option ${isDriverSelected(driver) ? 'selected' : ''}`}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      toggleDriver(driver)
+                    }}
+                  >
+                    <div className="driver-checkbox">
+                      {isDriverSelected(driver) && <span className="checkmark">✓</span>}
+                    </div>
+                    <img 
+                      src={driver.photoPath} 
+                      alt={driver.abbreviation}
+                      className="driver-photo"
+                      onError={(e) => {
+                        e.target.style.display = 'none'
+                      }}
+                    />
+                    <span className="driver-abbr">{driver.abbreviation}</span>
+                    <span 
+                      className="driver-number"
+                      style={{ color: driver.teamColor }}
+                    >
+                      {driver.number}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Next Button */}
+      {selectedDrivers.length > 0 && (
+        <button 
+          className="next-button"
+          onClick={handleNext}
+          disabled={loadingNext}
+        >
+          {loadingNext ? 'Loading...' : 'Next'}
+        </button>
+      )}
+
+    </div>
+  )
+}
+
+export default Racebox

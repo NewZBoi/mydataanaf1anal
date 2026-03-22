@@ -1,0 +1,89 @@
+cd back
+source venv/bin/activate
+python app.py
+
+cd front
+npm run dev
+
+# Kill both frontend and backend processes
+pkill -f "vite" && pkill -f "flask" && pkill -f "app.py"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+```bash
+# Stage all files
+git add .
+
+# Commit
+git commit -m "Basic setup: Lap and Race selection with dropdowns, driver selection, lap cards, telemetry endpoints"
+
+# Create tag
+git tag -a basic -m "Basic checkpoint: Full working base with Lapbox and Racebox"
+
+# Push commit to remote
+git push origin main
+
+# Push tag to remote
+git push origin basic
+```
+
+**To load this exact stage in a new Codespace:**
+
+1. Go to your GitHub repo
+2. Click the green **"Code"** button
+3. Click **"Codespaces"** tab
+4. Click the **"..."** menu → **"New with options"**
+5. Under **"Branch"** dropdown, select **"basic"** tag
+6. Click **"Create codespace"**
+
+**Or from an existing Codespace, to return to this checkpoint:**
+```bash
+git fetch --tags
+git checkout basic
+```
+
+**To continue development from this tag (create new branch):**
+```bash
+git checkout basic
+git checkout -b new-feature
+```
